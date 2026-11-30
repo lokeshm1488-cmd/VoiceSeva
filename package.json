@@ -1,0 +1,13 @@
+
+{
+  "name": "voiceseva",
+  "version": "1.0.0",
+  "description": "Voice-powered government service assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
