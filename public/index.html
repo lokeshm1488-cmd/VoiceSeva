@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoiceSeva - Government Assistant</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #eef4ff;
+      color: #172554;
+    }
+    .container {
+      max-width: 600px;
+      margin: 30px auto;
+      background: white;
+      padding: 24px;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px #0001;
+    }
+    h1 { color: #155eef; text-align: center; }
+    p { line-height: 1.5; }
+    select, input, button {
+      width: 100%;
+      padding: 14px;
+      margin: 9px 0;
+      border-radius: 9px;
+      border: 1px solid #ccd5e1;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #155eef;
+      color: white;
+      border: none;
+      font-weight: bold;
+    }
+    button:disabled { opacity: 0.6; }
+    #answer {
+      background: #f0f5ff;
+      padding: 15px;
+      border-radius: 10px;
+      min-height: 55px;
+      white-space: pre-wrap;
+    }
+    .small { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>🎙️ VoiceSeva</h1>
+    <p style="text-align:center">
+      Your Voice-Powered Government Service Assistant
+    </p>
+
+    <label for="language">Choose your language</label>
+    <select id="language">
+      <option value="te-IN">Telugu</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="ta-IN">Tamil</option>
+      <option value="kn-IN">Kannada</option>
+      <option value="en-IN">English</option>
+    </select>
+
+    <button id="speakButton" onclick="startListening()">
+      🎤 Speak Your Question
+    </button>
+
+    <p id="status" class="small">
+      Tap the microphone and speak.
+    </p>
+
+    <label for="question">Or type your question</label>
+    <input id="question"
+      placeholder="Ask about government services">
+
+    <button onclick="sendQuestion()">
+      Send Question
+    </button>
+
+    <h3>VoiceSeva Answer</h3>
+    <div id="answer">
+      Welcome! Ask me about farmer schemes,
+      income certificates or application guidance.
+    </div>
+
+    <button onclick="speakAnswer()">
+      🔊 Listen to Answer
+    </button>
+
+    <p class="small">
+      Demo version. Always verify government rules
+      through official portals. This prototype does
+      not submit applications or access private records.
+    </p>
+  </main>
+
+  <script>
+    let recognition;
+    let currentAnswer = "";
+
+    async function sendQuestion() {
+      const question =
+        document.getElementById("question").value.trim();
+
+      if (!question) {
+        document.getElementById("status").textContent =
+          "Please enter a question.";
+        return;
+      }
+
+      document.getElementById("status").textContent =
+        "Getting your answer...";
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message: question })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.reply || "Request failed");
+        }
+
+        currentAnswer = data.reply;
+        document.getElementById("answer").textContent =
+          currentAnswer;
+
+        document.getElementById("status").textContent =
+          "Answer received successfully.";
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Unable to connect. Please try again.";
+      }
+    }
+
+    function startListening() {
+      const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        document.getElementById("status").textContent =
+          "Speech recognition is not supported here. Please type your question.";
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang =
+        document.getElementById("language").value;
+      recognition.interimResults = false;
+
+      recognition.onstart = function() {
+        document.getElementById("status").textContent =
+          "Listening... Speak now.";
+      };
+
+      recognition.onresult = function(event) {
+        document.getElementById("question").value =
+          event.results[0][0].transcript;
+        sendQuestion();
+      };
+
+      recognition.onerror = function() {
+        document.getElementById("status").textContent =
+          "Could not hear clearly. Please try again or type.";
+      };
+
+      recognition.start();
+    }
+
+    function speakAnswer() {
+      if (!currentAnswer) {
+        currentAnswer =
+          document.getElementById("answer").textContent;
+      }
+
+      if (!("speechSynthesis" in window)) {
+        document.getElementById("status").textContent =
+          "Text-to-speech is not supported.";
+        return;
+      }
+
+      const utterance =
+        new SpeechSynthesisUtterance(currentAnswer);
+
+      utterance.lang =
+        document.getElementById("language").value;
+
+      speechSynthesis.speak(utterance);
+    }
+  </script>
+</body>
+</html>
